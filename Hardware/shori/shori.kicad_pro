@@ -39,9 +39,9 @@
         "other_text_thickness": 0.15,
         "other_text_upright": false,
         "pads": {
-          "drill": 1.0,
-          "height": 2.0,
-          "width": 2.0
+          "drill": 0.5,
+          "height": 0.6,
+          "width": 0.6
         },
         "silk_line_width": 0.1,
         "silk_text_italic": false,
@@ -896,7 +896,7 @@
         "uuid": "bed06ac2-3d53-4627-b912-3f6150ebe2ee"
       }
     ],
-    "used_designators": "",
+    "used_designators": "C55-56,#PWR71",
     "variants": []
   },
   "sheets": [
