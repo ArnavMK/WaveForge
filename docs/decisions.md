@@ -13,3 +13,6 @@ One dated line per decision: what and why.
 - 2026-11-30 — Shori: keeping X7R ceramics for signal coupling caps (no room for electrolytics); swap to leaded electrolytics on the pads only if distortion measurements call for it.
 - 2026-11-30 — Shori: BOOT0 jumper on SW1 always fitted instead of adding a pull-down; bodge a 10kΩ to GND if it causes trouble.
 - 2026-11-30 — Shori: DSP output ceiling −3dBFS, because U7/U4 clip within ~1–1.5dB of DAC full scale on the 4.9V rail.
+- 2026-12-01 — Shori: R6/R7 aux summing resistors set to 20kΩ (aux gain 0.5) so a loud phone plus a hot DSP output can't clip U4.
+- 2026-12-01 — Shori: ESD diodes U9–U12 moved directly onto the connector pins with the 100Ω in series after them, so the TVS clamps at the connector instead of behind a resistor.
+- 2026-12-01 — Shori: first loopback milestone uses the UMC22 as both source (RCA out → J4) and recorder (J6 → instrument input), instead of plugging a passive guitar straight into J4's ~10kΩ input.

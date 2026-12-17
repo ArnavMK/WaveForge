@@ -155,7 +155,8 @@ Verify by scoping TP5 (TP_MCLK) during bring-up. TP5 is on B.Cu.
 ```
 Mae AUDIO_OUT+ / AUDIO_OUT−  (differential, ~200–800mV)
   → J4 PicoBlade 3-pin (AUDIO_IN+ / AUDIO_IN−)
-       side branch: R43/R42 100Ω → U9/U10 ESDS452 to GND   (see "ESD" below)
+       U9/U10 ESDS452 to GND directly on the J4 pins   (see "ESD" below)
+  → R43/R42 100Ω in series
   → C40/C41 10µF AC coupling
   → U3A/U3B OPA1692 + inputs, biased to VCOM through R22/R23 10kΩ
   → U3 outputs → R18/R19 91Ω → CS4272 AINA+ / AINA−
@@ -170,7 +171,7 @@ Unused channel B **inputs** (AINB+/AINB−) are tied to VCOM. Unused channel B *
 
 **Mae → Shori polarity:** Mae's J3 is pin 1 = AUDIO_OUT−, pin 2 = AUDIO_OUT+. Shori's J4 is pin 1 = AUDIO_IN+. A 1:1 cable therefore inverts the signal. This is inaudible on its own; fix it in the cable or with a ×(−1) in firmware.
 
-**ESD on the inputs — current layout and the fix:** U9/U10 (and U11/U12 on the aux jack) hang off the signal line through 100Ω, while the signal goes straight on to C40/C41. During a zap the 100Ω drops most of the voltage, so the clamp barely limits what reaches the op-amp. The fix is to swap the order. Put the TVS **directly on the connector pin net**, and put the 100Ω **in series in the signal path**, between the TVS node and C40/C41 (or C26/C27). The TVS then clamps the line at the connector, and the resistor limits how much of the remaining spike current gets into the op-amp. J4 is an internal cable from Mae, so it is low risk. The aux jack is on the panel, so do the fix there first.
+**ESD on the inputs (fixed Dec 2026):** U9/U10 (J4) and U11/U12 (J5) sit **directly on the connector pin nets**, and the 100Ω resistors R42–R45 are **in series** between that node and C40/C41 or C26/C27. The TVS clamps the line at the connector. The resistor then limits how much of the remaining spike current reaches the op-amp. In the first Rev 5 layout the order was reversed: the TVS hung off the line through the 100Ω, so it barely clamped anything.
 
 **Level matching:** see §6a for the full headroom picture. In short, U3's inputs clip if a leg swings more than about **0.85V below VCOM**. Mae's "600mV–1V peak when digging in" is fine if it is differential, but marginal if it is per leg. Measure Mae per leg on a scope before deciding. The "DNP divider footprints" listed in the Rev 5 changes are **not in the schematic**. If Mae is too hot, add a shunt resistor to GND after R42/R43, which makes a divider with them.
 
@@ -202,11 +203,12 @@ CS4272 AOUTA+ / AOUTA− (differential, 4.7Vpp diff at 0dBFS)
 Aux input (phone / laptop):
   → panel 3.5mm jack → cable → J5 JST PH 3-pin (1: JACKR, 2: GND, 3: JACKT)
   → C26/C27 1µF AC coupling
-  → R6/R7 10kΩ summing resistors → AUX_MIX → U4A inverting input
-  (side branch R44/R45 100Ω → U11/U12 ESD, same ordering problem as J4)
+  → U11/U12 ESD on the J5 pins, then R44/R45 100Ω in series
+  → R6/R7 20kΩ summing resistors → AUX_MIX → U4A inverting input
+    (20kΩ against R9 10kΩ = aux gain 0.5, so a loud phone can't clip U4)
 
 U4A OPA1692 — inverting summing amp:
-  Inputs: CODEC_DAC_OUT (R8) + AUX_MIX (R6/R7), all 10kΩ
+  Inputs: CODEC_DAC_OUT (R8 10kΩ, gain 1) + aux (R6/R7 20kΩ, gain 0.5)
   Feedback: R9 10kΩ → unity gain
   VBIAS on non-inverting input
   C28 100pF stability cap
@@ -243,7 +245,7 @@ All numbers assume 5VA ≈ 4.9V.
 | J6 differential | two legs in anti-phase | ~4.5V peak diff ≈ 3.2Vrms | — far above pro line level (1.23Vrms) |
 
 What this means:
-- **Output:** keep the firmware's final output at or below **−3dBFS**. The aux signal adds on top of the DAC in U4A, so a loud phone plus a loud preset can clip U4 even when the DSP is under 0dBFS. If that happens, raise R6/R7 to 20kΩ, which halves the aux gain. Plenty of level still reaches Shoyu; set loudness with Shoyu's gain.
+- **Output:** keep the firmware's final output at or below **−3dBFS**. The aux signal adds on top of the DAC in U4A, so a loud phone plus a loud preset can clip U4 even when the DSP is under 0dBFS. R6/R7 are 20kΩ for this reason, which halves the aux gain. If a phone still clips U4, go to 33–47kΩ. Plenty of level still reaches Shoyu; set loudness with Shoyu's gain.
 - **Input:** U3 is the bottleneck, not the ADC. It clips about 4dB before the ADC's full scale. Watch for this in firmware: if the peak meter tops out around −4dBFS with flat-topped waveforms, U3 is clipping.
 - **Op-amp choice:** the OPA1692 is a good audio part for U4. U4 runs inverting, so its inputs sit still at VBIAS and the input-range limit never bites. For U3 it works as long as Mae stays under ~0.85V peak per leg. Otherwise attenuate the input, or move to an op-amp whose inputs work down to the rail. Candidates: OPA2365 (rail-to-rail input with no crossover distortion, 2.2–5.5V) or OPA2350. **Check** that a VSSOP-8 (DGK) version is stocked at Digi-Key, since U3's footprint is VSSOP-8, and check the pinout against the datasheet. Using less of the ADC's range costs only a few dB of a ~114dB dynamic range, far below the guitar and Mae noise floor, so do not swap just to get it back. The TLV9001 (U7) is a general-purpose CMOS part, not an audio part. At line level after the DAC its noise is unlikely to matter. Upgrade it only if bring-up shows hiss that follows the DAC path.
 
@@ -251,7 +253,7 @@ What this means:
 
 U4A is an inverting summing amplifier. Its non-inverting input sits at VBIAS (half the 5VA rail), so feedback holds the inverting node at VBIAS too — a virtual ground.
 
-Each 10kΩ input resistor converts its input voltage into a current. Those currents add at the node, and all of them flow out through R9. Because every resistor is 10kΩ, the result is unity-gain inverting summation of the DAC output and both aux channels.
+Each input resistor converts its input voltage into a current. Those currents add at the node, and all of them flow out through R9 (10kΩ). Each input's gain is −R9 / R_in. That makes the DAC (R8 10kΩ) unity gain, and each aux channel (R6/R7 20kΩ) a gain of 0.5, with everything inverted.
 
 **This is why the input resistors are essential.** They are what converts voltage into current. Without one, there is no defined gain — see §8.
 

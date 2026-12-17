@@ -211,6 +211,63 @@ in dBFS over UART about 10 times a second.
    time shift between the edges is your round-trip latency. Compare it with
    the buffer size: latency ≈ samples buffered / 48000.
 
+## Stage 5b — Milestone: clean loopback through the UMC22
+
+**Teaches:** a full measurement loop with a computer as the analyser.
+Concepts: gain, THD, noise floor and latency, plus ground loops.
+
+The UMC22 does two jobs here:
+- **Source:** it plays test files out of its RCA outputs into J4.
+- **Recorder:** it records J6 through its instrument input.
+
+Every test is repeatable, and you can compare input and output in a DAW
+(Audacity, REAPER).
+
+```
+PC ──USB── UMC22 RCA out (L) ──► J4  pin 1 (AUDIO_IN+)  = RCA centre
+                                     pin 2 (AUDIO_IN−)  ─┐ link at the plug
+                                     pin 3 (GND)        ─┴ = RCA shield
+Shori J6 pin 1 (AUDIO_OUT+) ──► 1/4" TS tip    ─► UMC22 instrument input
+Shori J6 pin 3 (GND)        ──► 1/4" TS sleeve
+Shori J6 pin 2 (AUDIO_OUT−)     leave unconnected
+```
+
+Rules:
+- **Phantom power (+48V) OFF.** Use the instrument input, not the XLR.
+  Phantom would put 48V across C29/C53.
+- UMC22 input gain at minimum. Start the PC output at −20dBFS.
+- Scope J4 pin 1 first. Keep it **under 0.85V peak** (see Stage 5).
+
+Firmware: copy ADC samples straight to the DAC. No processing, gain 1.
+
+Tests:
+1. **1kHz sine at −20dBFS.**
+   - Record 10s. Compare the recorded level with the played level; that is
+     the loop gain.
+   - Run Audacity's *Analyze → Plot Spectrum*. Harmonics at 2k and 3k should
+     be more than 80dB below the tone.
+2. **Silence.** Play nothing and record 10s. Look at the noise floor and any
+   lines at 50Hz, 100Hz, 150Hz…
+   - Those lines are mains hum, usually a **ground loop**. The UMC22, the PC
+     and Shori's power supply all share ground through several paths.
+   - Try powering Shori from a battery or a floating bench supply and compare.
+3. **Sweep 20Hz–20kHz.** Plot the spectrum of the recording; you should see a
+   flat response with a gentle roll-off at the ends.
+4. **Click track.** Record a click and measure the delay of the recorded
+   click in samples. That is the round-trip latency of the UMC22 and Shori
+   together. Measure the UMC22 alone with an RCA-to-instrument cable and
+   subtract it.
+5. **Real guitar.** Play a DI guitar track you recorded earlier through the
+   UMC22. Record the loopback and listen for clicks, crackle and distortion.
+   `context/shori.md` §11 lists what each sound means.
+
+Guitar straight into J4 works electrically. The tip goes to pin 1, and the
+sleeve to pins 2 and 3. But J4's input is about 10kΩ (R22/R23 to VCOM), and
+a passive pickup wants about 1MΩ. The pickup will sound dull and quiet. That
+loss is real, not a fault, and hearing it once is a good lesson. For usable
+"raw data", put something with a buffered (low-impedance) output in front of
+J4, such as a buffered pedal, a tuner, or Mae.
+
 ## Stage 6 — Mae and the guitar
 
 1. Scope each leg of Mae's output separately (AUDIO_OUT+ and AUDIO_OUT− to GND)
